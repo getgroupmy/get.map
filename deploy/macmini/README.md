@@ -75,10 +75,22 @@ reads: it opens the database read-only, so it can't change or delete anything.
 
 `mapping.getcdn.link` is already set up: a public hostname on the "GET.route Mac" tunnel →
 `http://localhost:8600`, plus its DNS record. The viewer always asks for the password there, even though
-the tunnel connects from the Mac itself. For a second lock, add a Cloudflare Access application for
-`mapping.getcdn.link/ui` and `mapping.getcdn.link/api/ui` (Zero Trust › Access › Applications), as
-`applemap.getcdn.link/admin` has. Leave `/capture` and `/health` out of it: Supabase sends captures there
-with the capture key.
+the tunnel connects from the Mac itself.
+
+**Cloudflare Access is on**, as a second lock in front of that password. The Access application
+"get.map viewer" (Zero Trust › Access › Applications) covers `mapping.getcdn.link/ui` and
+`mapping.getcdn.link/api/ui`. It uses the reusable "GET.route admins" policy, which also protects
+`applemap.getcdn.link/admin` and `sms.getcdn.link/admin`. So opening the viewer from outside takes two steps:
+
+1. Cloudflare's sign-in: a one-time code by email, then 24 hours signed in.
+2. The viewer's own `admin` password.
+
+- **Adding someone:** put their email in that policy (Zero Trust › Access › Policies). That also lets them
+  into the Apple Maps and SMS consoles. For the viewer alone, give the application its own policy instead.
+- **Left open on purpose:** `/capture` and `/health`. GET.ride's Supabase functions send captures to
+  `/capture` with the capture key, and `/capture` refuses anything without it.
+- **On the office network:** `http://<mac-mini-ip>:8600/ui` doesn't go through Cloudflare, so only the
+  password applies there.
 
 ## 3. Connect the route servers
 
