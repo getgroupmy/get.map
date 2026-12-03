@@ -32,7 +32,8 @@ It runs on **one Mac mini (512 GB)**: the database is compact (~2.5 KB per fare 
 Open **https://mapping.getcdn.link** (or `http://<mac-mini-ip>:8600/ui` in the office) to browse it all: an overview, a map (cameras with their direction,
 lights, jams, incidents), searches, routes (each on its own map with every camera and light on the way),
 places with latitude and longitude, traffic by hour, weather and storage. Every table downloads as CSV.
-It is read-only and needs a password (`UI_PASSWORD`); see
+It is read-only and needs a password (`UI_PASSWORD`). From outside the office it is also behind Cloudflare
+Access. See
 [deploy/macmini/README.md](deploy/macmini/README.md#view-the-data).
 
 ## Data only, in a local database
