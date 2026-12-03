@@ -8,4 +8,4 @@ source "$HOME_DIR/getmap.env"
 set +a
 mkdir -p "$SPOOL_DIR"
 cd "$HOME_DIR/app"
-exec "$HOME_DIR/venv/bin/uvicorn" getmap.server:app --host 0.0.0.0 --port "${PORT:-8090}" --log-level info
+exec "$HOME_DIR/venv/bin/uvicorn" getmap.server:app --host 0.0.0.0 --port "${PORT:-8600}" --log-level info

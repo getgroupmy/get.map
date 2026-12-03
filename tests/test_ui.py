@@ -58,6 +58,10 @@ def test_sign_in_rules(monkeypatch):
         assert c.get("/ui/static/vendor/leaflet/leaflet.js").status_code == 200   # no data in static files
     with client_for(monkeypatch, password="") as c:
         assert c.get("/ui").status_code == 200                                  # TestClient counts as this machine
+        # Through the Cloudflare tunnel (mapping.getcdn.link) the connection is local too,
+        # but it is not someone at the Mac: the password is still required.
+        assert c.get("/ui", headers={"Cf-Connecting-Ip": "203.0.113.9"}).status_code == 403
+        assert c.get("/ui", headers={"X-Forwarded-For": "203.0.113.9"}).status_code == 403
         monkeypatch.setattr("getmap.ui._is_local", lambda request: False)
         assert c.get("/ui").status_code == 403                                  # others need UI_PASSWORD
 
@@ -111,6 +115,7 @@ def test_every_view(seeded, monkeypatch):
 
         st = c.get("/api/ui/storage", headers=h).json()
         assert st["db_bytes"] > 0 and any(x["table_name"] == "search_events" for x in st["tables"])
+        assert st["backup"]["state"] in ("never", "ok", "late", "failed")
 
 
 def test_csv_and_bad_input(seeded, monkeypatch):

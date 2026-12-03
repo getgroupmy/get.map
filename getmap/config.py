@@ -98,9 +98,16 @@ MIN_FREE_DISK_GB = _float("MIN_FREE_DISK_GB", 80)
 DISK_PATH = os.environ.get("DISK_PATH", "/")          # the disk Postgres keeps its data on
 RETENTION_EVERY_MINUTES = _int("RETENTION_EVERY_MINUTES", 60)
 
+# ---- backups ---------------------------------------------------------------------------
+# deploy/macmini/backup.sh writes this file after every nightly run; /health and the
+# viewer's Storage tab show it, and call the backup late after BACKUP_STALE_HOURS.
+BACKUP_STATUS_FILE = os.environ.get("BACKUP_STATUS_FILE",
+                                    os.path.expanduser("~/getmap/backup-status.json"))
+BACKUP_STALE_HOURS = _float("BACKUP_STALE_HOURS", 36)
+
 # ---- web UI (/ui) ----------------------------------------------------------------------
 # Sign-in for the data viewer. Without UI_PASSWORD the viewer only opens on the
-# Mac mini itself (http://localhost:8090/ui).
+# Mac mini itself (http://localhost:8600/ui).
 UI_USER = os.environ.get("UI_USER", "admin")
 UI_PASSWORD = os.environ.get("UI_PASSWORD", "")
 UI_TIMEZONE = os.environ.get("UI_TIMEZONE", "Asia/Kuala_Lumpur")

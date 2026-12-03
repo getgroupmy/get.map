@@ -611,6 +611,16 @@ TABS.weather = async root => {
 };
 
 // -- storage --
+function backupCard(b) {
+  const label = { ok: "OK", late: "Late", failed: "Failed", never: "Not yet" }[b.state] || b.state;
+  const when = b.at ? `${fmtTime(b.at)} (${b.age_hours} h ago)` : "";
+  const sub = b.state === "ok" ? `${when} · ${bytes(b.bytes)}`
+    : b.state === "late" ? `last good one ${when}`
+    : (b.message || "") + (when ? ` · ${when}` : "");
+  return el("div", { class: "card" + (b.state === "ok" ? "" : " bad"), title: b.dir || "" },
+    el("div", { class: "k" }, "NAS backup"), el("div", { class: "v" }, label), el("div", { class: "sub" }, sub));
+}
+
 TABS.storage = async root => {
   const d = await api("storage");
   const used = Number(d.db_bytes) / 2 ** 30, max = d.limits.max_db_gb;
@@ -626,7 +636,8 @@ TABS.storage = async root => {
     el("div", { class: "cards" },
       el("div", { class: "card" }, el("div", { class: "k" }, "Database"), el("div", { class: "v" }, bytes(d.db_bytes)), el("div", { class: "sub" }, `of ${max} GB allowed`)),
       el("div", { class: "card" + (d.free_gb != null && d.free_gb < d.limits.min_free_disk_gb ? " bad" : "") }, el("div", { class: "k" }, "Disk free"), el("div", { class: "v" }, d.free_gb == null ? "?" : d.free_gb + " GB"), el("div", { class: "sub" }, `oldest weeks dropped below ${d.limits.min_free_disk_gb} GB`)),
-      el("div", { class: "card" }, el("div", { class: "k" }, "Raw answers"), el("div", { class: "v" }, d.raw_policy), el("div", { class: "sub" }, `kept ${d.retention_days.raw} days`))),
+      el("div", { class: "card" }, el("div", { class: "k" }, "Raw answers"), el("div", { class: "v" }, d.raw_policy), el("div", { class: "sub" }, `kept ${d.retention_days.raw} days`)),
+      backupCard(d.backup || { state: "never" })),
     el("div", { class: "panel" }, el("h2", {}, "Database use"),
       el("div", { class: "meter" }, el("span", { style: `width:${Math.min(100, 100 * used / max)}%;background:${used / max > .85 ? "var(--bad)" : "var(--accent)"}` })),
       el("p", { class: "hint" }, `${used.toFixed(1)} GB of ${max} GB (${Math.round(100 * used / max)}%).`)),

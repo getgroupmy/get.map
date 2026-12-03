@@ -85,3 +85,33 @@ def test_disk_guard_drops_oldest_and_pauses_raw(db_url, tmp_path, waze_routes, m
         assert c.execute("select count(*) from map.search_events").fetchone()[0] == 1
     rep = asyncio.run(retention.run_once(db_url, apply=True, pipeline=pipe, today=TODAY, disk_free=200))
     assert pipe.raw_paused is False
+
+
+def test_backup_status(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timezone
+    from getmap import config
+    from getmap.backup_status import backup_status
+
+    p = tmp_path / "backup-status.json"
+    now = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
+    assert backup_status(p, now)["state"] == "never"
+
+    p.write_text(json.dumps({"result": "ok", "at": "2026-12-03T03:30:00Z", "file": "getmap-20261203-1130.dump",
+                             "bytes": 123, "message": "backup ok", "dir": "/Volumes/backup/getmap"}))
+    st = backup_status(p, now)
+    assert st["state"] == "ok" and st["age_hours"] == 8.5 and st["bytes"] == 123
+
+    monkeypatch.setattr(config, "BACKUP_STALE_HOURS", 6)
+    assert backup_status(p, now)["state"] == "late"
+
+    p.write_text(json.dumps({"result": "failed", "at": "2026-12-03T03:30:00Z", "message": "share not mounted"}))
+    st = backup_status(p, now)
+    assert st["state"] == "failed" and st["message"] == "share not mounted"
+
+
+def test_backup_script_is_valid_bash():
+    import pathlib
+    import subprocess
+    script = pathlib.Path(__file__).resolve().parents[1] / "deploy" / "macmini" / "backup.sh"
+    subprocess.run(["bash", "-n", str(script)], check=True)

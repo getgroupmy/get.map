@@ -120,3 +120,64 @@ def test_backfill_row_with_cut_raw_response():
     out = normalize(ev)
     assert ev["source"] == "get_route" and out["routes"][0]["distance_meters"] == 48200
     assert out["routes"][0]["duration_seconds"] == 2940
+
+
+def test_drop_in_spools_while_getmap_is_down_and_replays_once_back(monkeypatch, tmp_path):
+    """The route servers keep captures on the NAS while the Mac mini is away, then send them."""
+    import getmap_capture
+
+    monkeypatch.setenv("GETMAP_URL", "http://getmap:8600")
+    monkeypatch.setenv("GETMAP_SPOOL_DIR", str(tmp_path))
+    received, up = [], {"ok": False}
+
+    def fake_post(events):
+        if not up["ok"]:
+            raise OSError("connection refused")
+        received.extend(events)
+
+    monkeypatch.setattr(getmap_capture, "_post", fake_post)
+    events = [{"id": f"e{i}", "source": "get_route", "endpoint": "routes_search"} for i in range(450)]
+
+    # get.map is down: the batch goes to the spool instead of being dropped.
+    try:
+        getmap_capture._post(events)
+    except OSError:
+        assert getmap_capture.spool(events)
+    files = getmap_capture._spool_files()
+    assert len(files) == 1 and sum(1 for _ in open(files[0])) == 450
+
+    # Still down: replay leaves the file where it is.
+    try:
+        getmap_capture.replay_spool()
+    except OSError:
+        pass
+    assert getmap_capture._spool_files() == files
+
+    # Back: everything is sent once, in batches of at most 200, and the file is gone.
+    up["ok"] = True
+    getmap_capture.replay_spool()
+    assert [e["id"] for e in received] == [f"e{i}" for i in range(450)]
+    assert getmap_capture._spool_files() == []
+
+
+def test_drop_in_spool_has_a_size_limit(monkeypatch, tmp_path):
+    import getmap_capture
+
+    monkeypatch.setenv("GETMAP_SPOOL_DIR", str(tmp_path))
+    monkeypatch.setenv("GETMAP_SPOOL_MB", "0.001")        # ~1 KB
+    big = [{"id": str(i), "response": "x" * 500} for i in range(5)]
+    assert getmap_capture.spool(big)                      # under the limit: kept
+    assert not getmap_capture.spool(big)                  # over it: refused (counted as dropped)
+    monkeypatch.delenv("GETMAP_SPOOL_DIR")
+    assert not getmap_capture.spool(big)                  # no spool configured
+
+
+def test_drop_in_gives_every_event_an_id(monkeypatch):
+    import getmap_capture
+
+    monkeypatch.setenv("GETMAP_URL", "http://getmap:8600")
+    monkeypatch.setattr(getmap_capture, "_ensure_thread", lambda: None)
+    ev = {"source": "get_route", "endpoint": "routes_search"}
+    getmap_capture.submit(ev)
+    assert ev["id"] and ev["captured_at"].endswith("Z")
+    assert getmap_capture._q.get_nowait() is ev

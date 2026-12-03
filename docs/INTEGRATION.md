@@ -18,7 +18,12 @@ Use `GETMAP_KEY` = get.map's `CAPTURE_API_KEY` everywhere.
 
 ## 1. The three route servers
 
-Copy `integrations/python/getmap_capture.py` into each repository (no new dependencies) and add:
+**Done in each repository** (branch `claude/getmap-capture`): the file below is copied in, installed,
+reported in `/health`, and passed its settings by the NAS compose file and the Mac's `.env`. What's left is
+to set `GETMAP_URL` and `GETMAP_KEY` and restart (deploy/macmini/README.md, step 3).
+
+`integrations/python/getmap_capture.py` is the source. Copy it again into each repository when it changes
+(no new dependencies). It is installed like this:
 
 **get.route**: `GET.route/pool_server.py`, after `app` is created:
 
@@ -38,22 +43,28 @@ import getmap_capture
 getmap_capture.install_bottle(source="get_route_backup")
 ```
 
-**get.route.apple**: `main.py`, after the routes are added:
+**get.route.apple**: `app/main.py`, after the routes are added (the file lives in `app/`):
 
 ```python
-import getmap_capture
+from . import getmap_capture
 getmap_capture.install_fastapi(app, source="get_route_apple")
 ```
 
 Then in each `deploy/nas/.env`:
 
 ```
-GETMAP_URL=http://<mac-mini-ip>:8090
+GETMAP_URL=http://<mac-mini-ip>:8600
 GETMAP_KEY=<CAPTURE_API_KEY from the Mac mini's ~/getmap/getmap.env>
 ```
 
+Docker Compose only passes the variables a service lists, so each NAS compose file lists `GETMAP_URL`,
+`GETMAP_KEY` and `GETMAP_SPOOL_DIR=/getmap-spool`, and mounts `./getmap-spool:/getmap-spool`. That folder on
+the NAS holds captures while get.map can't be reached (up to `GETMAP_SPOOL_MB`, default 1024). The capture
+sends them, oldest first, once get.map answers again. get.route.backup's image copies its files by name,
+so its Dockerfile lists `getmap_capture.py` too.
+
 **No code change at all:** you can instead point the route server cards in GET.ride (Admin › Fare AI provider)
-at get.map's tap, e.g. `http://<mac-mini-ip>:8090/tap/get_route` (set `UPSTREAM_*` in `getmap.env`). get.map forwards each call with its
+at get.map's tap, e.g. `http://<mac-mini-ip>:8600/tap/get_route` (set `UPSTREAM_*` in `getmap.env`). get.map forwards each call with its
 `X-Route-Key`, returns the answer unchanged and records it. This adds one hop (a few ms on the NAS network)
 to a 2 s budget, so the drop-in above is preferred.
 
@@ -63,8 +74,8 @@ Copy `integrations/supabase/mapCapture.ts` to `supabase/functions/_shared/map_ca
 secrets:
 
 ```bash
-# map.getride.my -> the Mac mini, through GET.ride's existing tunnel (deploy/macmini/README.md, step 4)
-supabase secrets set GETMAP_URL=https://map.getride.my GETMAP_KEY=... GETMAP_CLIENT_SALT=$(openssl rand -hex 32)
+# mapping.getcdn.link -> the Mac mini, through its "GET.route Mac" tunnel (deploy/macmini/README.md)
+supabase secrets set GETMAP_URL=https://mapping.getcdn.link GETMAP_KEY=... GETMAP_CLIENT_SALT=$(openssl rand -hex 32)
 ```
 
 ### `ai-route-proxy`: send the rider's hashed id to the route servers

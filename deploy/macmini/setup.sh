@@ -55,7 +55,7 @@ if [ ! -f "$HOME_DIR/getmap.env" ]; then
       -e "s|^UI_PASSWORD=.*|UI_PASSWORD=$ui_password|" "$HERE/getmap.env.example" > "$HOME_DIR/getmap.env"
   chmod 600 "$HOME_DIR/getmap.env"
   echo "Wrote $HOME_DIR/getmap.env (a new CAPTURE_API_KEY and viewer password are in it)."
-  echo "Data viewer: http://$(ipconfig getifaddr en0 2>/dev/null || echo localhost):8090/ui  user: admin  password: $ui_password"
+  echo "Data viewer: https://mapping.getcdn.link  or  http://$(ipconfig getifaddr en0 2>/dev/null || echo localhost):8600/ui  user: admin  password: $ui_password"
 fi
 
 # 6. launchd: get.map (always on) and the nightly backup
@@ -67,5 +67,5 @@ for name in com.getride.getmap com.getride.getmap-backup; do
 done
 
 sleep 3
-curl -fsS "http://localhost:8090/health" && echo && echo "get.map is running on port 8090."
+curl -fsS "http://localhost:8600/health" && echo && echo "get.map is running on port 8600."
 echo "Next: the power settings and the NAS / tunnel steps in deploy/macmini/README.md."

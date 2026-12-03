@@ -20,6 +20,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 
 from getmap import config, geo
+from getmap.backup_status import backup_status
 
 STATIC = Path(__file__).parent / "static"
 basic = HTTPBasic(auto_error=False)
@@ -29,7 +30,14 @@ CSV_LIMIT = 50_000
 
 # ---- access ----------------------------------------------------------------------------
 
+PROXY_HEADERS = ("cf-connecting-ip", "cf-ray", "x-forwarded-for", "x-real-ip", "forwarded")
+
+
 def _is_local(request):
+    # Cloudflare's tunnel (mapping.getcdn.link) connects from this Mac too: anything that
+    # came through a proxy or tunnel is never "local", so it always needs the password.
+    if any(h in request.headers for h in PROXY_HEADERS):
+        return False
     host = request.client.host if request.client else ""
     if host in ("testclient", "localhost"):
         return True
@@ -565,7 +573,7 @@ def build_router(state):
                 "retention_days": {"raw": config.RETAIN_RAW_DAYS, "searches_and_routes": config.RETAIN_EVENTS_DAYS,
                                    "traffic": config.RETAIN_TRAFFIC_DAYS, "shapes": config.RETAIN_SHAPES_DAYS,
                                    "alerts": config.RETAIN_ALERTS_DAYS, "weather": config.RETAIN_WEATHER_DAYS},
-                "raw_policy": config.STORE_RAW}
+                "raw_policy": config.STORE_RAW, "backup": backup_status()}
 
     return router
 
