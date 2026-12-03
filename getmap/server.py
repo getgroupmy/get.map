@@ -33,6 +33,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from getmap import config, retention
+from getmap.backup_status import backup_status
 from getmap.normalize import ENDPOINTS, SOURCES
 from getmap.pipeline import Pipeline
 from getmap.store import PostgresStore, SpoolStore
@@ -169,6 +170,7 @@ def create_app(store=None, client=None, pipeline=None):
                 "store_written": getattr(s, "written", None), "store_spooled": getattr(s, "spooled", None),
                 "store_last_error": getattr(s, "last_error", None),
                 "taps": [k for k, v in config.UPSTREAMS.items() if v],
+                "backup": backup_status(),
             })
         return JSONResponse(out)
 

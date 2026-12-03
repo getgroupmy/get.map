@@ -2,7 +2,7 @@
 // Copy to supabase/functions/_shared/map_capture.ts in getgroupmy/get-ride.
 //
 // Secrets (supabase secrets set ...):
-//   GETMAP_URL          https://map.getride.my   (get.map behind the NAS tunnel)
+//   GETMAP_URL          https://mapping.getcdn.link   (get.map on the Mac mini, through its tunnel)
 //   GETMAP_KEY          the same value as get.map's CAPTURE_API_KEY
 //   GETMAP_CLIENT_SALT  any long random string: user ids are hashed with it,
 //                       so get.map never holds a raw user id

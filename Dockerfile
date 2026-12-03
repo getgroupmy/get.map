@@ -4,7 +4,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY getmap ./getmap
 COPY db ./db
-ENV SPOOL_DIR=/data/spool PORT=8090
+ENV SPOOL_DIR=/data/spool PORT=8600
 VOLUME /data
-EXPOSE 8090
+EXPOSE 8600
 CMD ["sh", "-c", "uvicorn getmap.server:app --host 0.0.0.0 --port ${PORT}"]

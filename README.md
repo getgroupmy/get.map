@@ -29,7 +29,7 @@ It runs on **one Mac mini (512 GB)**: the database is compact (~2.5 KB per fare 
 
 ## The data viewer
 
-Open `http://<mac-mini-ip>:8090/ui` to browse it all: an overview, a map (cameras with their direction,
+Open **https://mapping.getcdn.link** (or `http://<mac-mini-ip>:8600/ui` in the office) to browse it all: an overview, a map (cameras with their direction,
 lights, jams, incidents), searches, routes (each on its own map with every camera and light on the way),
 places with latitude and longitude, traffic by hour, weather and storage. Every table downloads as CSV.
 It is read-only and needs a password (`UI_PASSWORD`); see
@@ -106,6 +106,9 @@ select name, address, lat, lng, seen_count from map.places order by seen_count d
   bounded queue. If the queue is full, events are dropped and counted; the rider's request is never affected.
 - **Never loses a capture to a database outage.** Failed writes go to `SPOOL_DIR` as JSON lines and are
   replayed every minute. Replays are idempotent because the event id is the key.
+- **Nor to the Mac mini being away.** The route servers keep captures in a folder on the NAS
+  (`GETMAP_SPOOL_DIR`) until get.map answers again, then send them.
+- **Backed up to the NAS every night**, checked, with the result on the viewer's Storage tab.
 - **Fits one disk.** Weekly partitions, shapes / weather / jams / alerts stored once, raw answers sampled;
   retention per kind of data and an hourly disk guard (`MAX_DB_GB`, `MIN_FREE_DISK_GB`).
 - **Cheap on outside services.** Lights and cameras are looked up once per road shape (again after 30
@@ -123,7 +126,7 @@ select name, address, lat, lng, seen_count from map.places order by seen_count d
 pip install -r requirements-dev.txt
 pytest                                   # unit tests
 TEST_DATABASE_URL=postgresql://... pytest # plus the end-to-end Postgres tests
-uvicorn getmap.server:app --port 8090
+uvicorn getmap.server:app --port 8600
 ```
 
 The tests use a real Waze answer (London to Heathrow, from get.route's fixtures), synthetic Overpass data laid

@@ -1,6 +1,6 @@
 # get.map next to GET.route on the office NAS. It joins GET.route's Docker
-# network, so the route servers reach it by name (http://get-map:8090) and
-# GET.route's cloudflared can publish it (e.g. map.getride.my) for GET.ride's
+# network, so the route servers reach it by name (http://get-map:8600) and
+# GET.route's cloudflared can publish it (e.g. mapping.getcdn.link) for GET.ride's
 # Supabase functions.
 services:
   get-map:
